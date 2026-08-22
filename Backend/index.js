@@ -1,20 +1,30 @@
-const express = require('express');
+require("dotenv").config();
+
+console.log(
+    "MONGODB_URI:",
+    process.env.MONGODB_URI
+        ? process.env.MONGODB_URI.substring(0, 20) + "..."
+        : "MONGODB_URI IS MISSING"
+);
+
+const mongoose = require("mongoose");
+const express = require("express");
 const app = express();
-const path = require('path');
+const path = require("path");
 
-const userModel = require('./models/user');
-const postModel = require('./models/post');
+const userModel = require("./models/user");
+const postModel = require("./models/post");
 
-const cookieParser = require('cookie-parser');
-const jwt = require('jsonwebtoken');
-const bcrypt = require('bcrypt');
+const cookieParser = require("cookie-parser");
+const jwt = require("jsonwebtoken");
+const bcrypt = require("bcrypt");
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(express.static(path.join(__dirname, "public")));
 app.use(cookieParser());
 
-app.set('view engine', 'ejs');
+app.set("view engine", "ejs");
 
 /* ===========================
         HOME
@@ -102,7 +112,7 @@ app.post('/login', async (req, res) => {
         userid: user._id,
         email: user.email
     },
-     process.env.JWT_SECRET
+     process.env.JWT_KEY
 );
 
         res.cookie("token", token);
@@ -142,7 +152,10 @@ function isLoggedIn(req, res, next) {
 
     try {
 
-        jwt.verify(req.cookies.token, process.env.JWT_SECRET);
+        const data = jwt.verify(
+            req.cookies.token,
+            process.env.JWT_SECRET
+        );
 
         req.user = data;
 
@@ -153,7 +166,6 @@ function isLoggedIn(req, res, next) {
         return res.redirect('/login');
 
     }
-
 }
 
 /* ===========================
@@ -297,9 +309,18 @@ app.post('/delete/:id', isLoggedIn, async (req, res) => {
 /* ===========================
         SERVER
 =========================== */
-
 const PORT = process.env.PORT || 3000;
 
-app.listen(PORT, "0.0.0.0", () => {
-    console.log(`Server running on port ${PORT}`);
-});
+mongoose
+    .connect(process.env.MONGODB_URI)
+    .then(() => {
+        console.log("MongoDB Connected");
+
+        app.listen(PORT, "0.0.0.0", () => {
+            console.log(`Server running on port ${PORT}`);
+        });
+    })
+    .catch((err) => {
+        console.error("MongoDB connection failed:", err);
+        process.exit(1);
+    });
